@@ -1,0 +1,650 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>SCADA Lite | Monitoramento ATS & Gerador</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400;14..32,500;14..32,600;14..32,700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: #0A0C10;
+            color: #EFF3F8;
+            padding: 24px 32px;
+        }
+
+        .dashboard-container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        /* header */
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-end;
+            margin-bottom: 32px;
+            flex-wrap: wrap;
+            gap: 16px;
+            border-bottom: 1px solid rgba(255,255,255,0.08);
+            padding-bottom: 20px;
+        }
+
+        .title-section h1 {
+            font-weight: 600;
+            font-size: 1.8rem;
+            background: linear-gradient(135deg, #FFFFFF 0%, #7C8DF0 100%);
+            background-clip: text;
+            -webkit-background-clip: text;
+            color: transparent;
+            letter-spacing: -0.3px;
+        }
+
+        .title-section p {
+            font-size: 0.85rem;
+            color: #8E95A9;
+            margin-top: 6px;
+        }
+
+        .badge-time {
+            background: #1A1E2A;
+            padding: 10px 18px;
+            border-radius: 60px;
+            font-size: 0.8rem;
+            font-weight: 500;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            backdrop-filter: blur(4px);
+            border: 1px solid rgba(255,255,255,0.05);
+        }
+
+        .badge-time i {
+            color: #5C70E6;
+        }
+
+        /* grid principal KPI */
+        .kpi-row {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 24px;
+            margin-bottom: 36px;
+        }
+
+        .metric-card {
+            background: #13161F;
+            border-radius: 28px;
+            padding: 20px 24px;
+            transition: all 0.2s ease;
+            border: 1px solid rgba(255,255,255,0.05);
+            box-shadow: 0 8px 20px rgba(0,0,0,0.4);
+        }
+
+        .metric-card:hover {
+            border-color: rgba(92,112,230,0.4);
+            transform: translateY(-2px);
+        }
+
+        .card-header {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 18px;
+        }
+
+        .card-header i {
+            font-size: 1.8rem;
+            color: #5C70E6;
+            background: rgba(92,112,230,0.15);
+            padding: 8px;
+            border-radius: 16px;
+        }
+
+        .card-header h3 {
+            font-weight: 500;
+            font-size: 0.9rem;
+            letter-spacing: 0.5px;
+            color: #A0A8C2;
+        }
+
+        .value {
+            font-size: 2.4rem;
+            font-weight: 700;
+            letter-spacing: -0.5px;
+            margin-bottom: 8px;
+        }
+
+        .unit {
+            font-size: 0.9rem;
+            font-weight: 500;
+            color: #8E95A9;
+            margin-left: 4px;
+        }
+
+        .status-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            background: rgba(0,0,0,0.4);
+            padding: 6px 14px;
+            border-radius: 40px;
+            font-size: 0.8rem;
+            font-weight: 600;
+            width: fit-content;
+        }
+
+        .status-normal {
+            color: #2FE6A7;
+        }
+        .status-warning {
+            color: #FFB347;
+        }
+        .status-critical {
+            color: #FF5A5F;
+        }
+
+        .led-green {
+            width: 10px;
+            height: 10px;
+            background: #2FE6A7;
+            border-radius: 50%;
+            box-shadow: 0 0 6px #2FE6A7;
+            animation: pulse-green 1.5s infinite;
+        }
+        .led-red {
+            width: 10px;
+            height: 10px;
+            background: #FF5A5F;
+            border-radius: 50%;
+            box-shadow: 0 0 6px #FF5A5F;
+            animation: pulse-red 1s infinite;
+        }
+        .led-yellow {
+            width: 10px;
+            height: 10px;
+            background: #FFB347;
+            border-radius: 50%;
+            box-shadow: 0 0 6px #FFB347;
+        }
+
+        @keyframes pulse-green {
+            0% { opacity: 0.4; transform: scale(0.9);}
+            100% { opacity: 1; transform: scale(1.2);}
+        }
+        @keyframes pulse-red {
+            0% { opacity: 0.5; transform: scale(0.8);}
+            100% { opacity: 1; transform: scale(1.3);}
+        }
+
+        /* grid de parâmetros */
+        .params-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+            gap: 20px;
+            margin-top: 16px;
+        }
+
+        .param-item {
+            background: #10131C;
+            border-radius: 24px;
+            padding: 18px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            border: 1px solid #1E2432;
+        }
+
+        .param-label {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        .param-label i {
+            font-size: 1.4rem;
+            width: 32px;
+            color: #7A84A8;
+        }
+        .param-label span {
+            font-weight: 500;
+            color: #B4BCD6;
+        }
+        .param-value {
+            font-weight: 700;
+            font-size: 1.3rem;
+            letter-spacing: 0.5px;
+        }
+
+        .progress-bar-container {
+            margin-top: 12px;
+            background: #262D3D;
+            border-radius: 20px;
+            height: 8px;
+            width: 100%;
+            overflow: hidden;
+        }
+        .progress-fill {
+            width: 85%;
+            height: 100%;
+            background: linear-gradient(90deg, #2FE6A7, #5C70E6);
+            border-radius: 20px;
+        }
+
+        hr {
+            border-color: #1F2533;
+            margin: 28px 0;
+        }
+
+        .footer-note {
+            text-align: center;
+            font-size: 0.7rem;
+            color: #5F687F;
+            margin-top: 40px;
+            display: flex;
+            justify-content: center;
+            gap: 24px;
+        }
+
+        @media (max-width: 680px) {
+            body { padding: 16px; }
+            .value { font-size: 1.8rem; }
+        }
+        .alert-blink {
+            background: rgba(255,90,95,0.1);
+            border-left: 3px solid #FF5A5F;
+        }
+    </style>
+</head>
+<body>
+<div class="dashboard-container">
+    <div class="header">
+        <div class="title-section">
+            <h1><i class="fas fa-bolt" style="font-size: 1.6rem; margin-right: 10px; background: none; -webkit-background-clip: unset; color: #5C70E6;"></i> SCADA Lite</h1>
+            <p>Monitoramento em tempo real · ATS comutação automática · Gerador diesel</p>
+        </div>
+        <div class="badge-time">
+            <i class="fas fa-sync-alt fa-fw"></i>
+            <span id="lastUpdateText">Última atualização: agora</span>
+        </div>
+    </div>
+
+    <!-- KPIs principais: fonte ativa e status do gerador -->
+    <div class="kpi-row">
+        <div class="metric-card" id="fonteCard">
+            <div class="card-header">
+                <i class="fas fa-plug"></i>
+                <h3>FONTE ATIVA · ATS</h3>
+            </div>
+            <div class="value" id="fonteAtivaValor">REDE</div>
+            <div class="status-badge" id="fonteStatusBadge">
+                <span class="led-green"></span> <span>Operação estável</span>
+            </div>
+        </div>
+        <div class="metric-card" id="geradorCard">
+            <div class="card-header">
+                <i class="fas fa-industry"></i>
+                <h3>GERADOR · MOTOR</h3>
+            </div>
+            <div class="value" id="statusGeradorValor">STANDBY</div>
+            <div class="status-badge" id="geradorStatusTag">
+                <i class="fas fa-hourglass-half"></i> Aguardando comando
+            </div>
+        </div>
+        <div class="metric-card">
+            <div class="card-header">
+                <i class="fas fa-charging-station"></i>
+                <h3>MODO DE OPERAÇÃO</h3>
+            </div>
+            <div class="value" id="modoOperacao">AUTOMÁTICO</div>
+            <div class="status-badge">
+                <i class="fas fa-microchip"></i> Controlador DSE7320
+            </div>
+        </div>
+    </div>
+
+    <!-- Parâmetros elétricos e mecânicos -->
+    <h3 style="margin-bottom: 18px; font-weight: 500; letter-spacing: -0.2px;"><i class="fas fa-chart-line" style="margin-right: 10px;"></i> Parâmetros em tempo real</h3>
+    <div class="params-grid">
+        <div class="param-item">
+            <div class="param-label"><i class="fas fa-bolt"></i><span>Tensão (L-N)</span></div>
+            <div class="param-value"><span id="voltagem">0.0</span> <span style="font-size: 0.9rem;">V</span></div>
+        </div>
+        <div class="param-item">
+            <div class="param-label"><i class="fas fa-waveform"></i><span>Frequência</span></div>
+            <div class="param-value"><span id="frequencia">0.0</span> <span style="font-size: 0.9rem;">Hz</span></div>
+        </div>
+        <div class="param-item">
+            <div class="param-label"><i class="fas fa-tachometer-alt"></i><span>Corrente (estimada)</span></div>
+            <div class="param-value"><span id="corrente">0.0</span> <span style="font-size: 0.9rem;">A</span></div>
+        </div>
+        <div class="param-item">
+            <div class="param-label"><i class="fas fa-thermometer-half"></i><span>Temperatura motor</span></div>
+            <div class="param-value"><span id="temperatura">0.0</span> <span style="font-size: 0.9rem;">°C</span></div>
+        </div>
+        <div class="param-item">
+            <div class="param-label"><i class="fas fa-oil-can"></i><span>Pressão óleo</span></div>
+            <div class="param-value"><span id="pressaoOleo">0.0</span> <span style="font-size: 0.9rem;">bar</span></div>
+        </div>
+        <div class="param-item">
+            <div class="param-label"><i class="fas fa-gas-pump"></i><span>Nível combustível</span></div>
+            <div class="param-value"><span id="combustivel">0</span><span style="font-size: 0.9rem;">%</span></div>
+        </div>
+    </div>
+
+    <!-- barra de combustível visual -->
+    <div style="margin: 20px 0 10px 0;">
+        <div style="display: flex; justify-content: space-between; font-size: 0.75rem; margin-bottom: 6px;">
+            <span><i class="fas fa-droplet"></i> Reservatório diesel</span>
+            <span id="combustivelLabel">85%</span>
+        </div>
+        <div class="progress-bar-container">
+            <div class="progress-fill" id="fuelFill" style="width: 85%;"></div>
+        </div>
+    </div>
+
+    <hr>
+    <div class="footer-note">
+        <span><i class="fas fa-microchip"></i> Controlador lógico programável</span>
+        <span><i class="fas fa-history"></i> Ciclo de polling: 2.5s</span>
+        <span><i class="fas fa-shield-alt"></i> Comunicação Modbus TCP (simulada)</span>
+    </div>
+</div>
+
+<script>
+    // Estados possíveis para simular um cenário profissional com falhas/transições
+    let simulationStep = 0;
+    let manualOverride = false;
+    let currentState = {
+        fonteAtiva: "REDE",       // "REDE" ou "GERADOR"
+        statusGerador: "STANDBY", // "STANDBY", "RUNNING", "STARTING", "ALERT"
+        tensao: 220.3,
+        frequencia: 60.02,
+        corrente: 84.5,
+        tempMotor: 45.2,
+        pressaoOleo: 3.8,
+        combustivel: 85.2,
+        falhaSimulada: false
+    };
+
+    // Elementos DOM
+    const fonteAtivaEl = document.getElementById('fonteAtivaValor');
+    const statusGeradorEl = document.getElementById('statusGeradorValor');
+    const voltagemEl = document.getElementById('voltagem');
+    const frequenciaEl = document.getElementById('frequencia');
+    const correnteEl = document.getElementById('corrente');
+    const temperaturaEl = document.getElementById('temperatura');
+    const pressaoOleoEl = document.getElementById('pressaoOleo');
+    const combustivelEl = document.getElementById('combustivel');
+    const combustivelLabel = document.getElementById('combustivelLabel');
+    const fuelFill = document.getElementById('fuelFill');
+    const fonteStatusBadge = document.getElementById('fonteStatusBadge');
+    const geradorStatusTag = document.getElementById('geradorStatusTag');
+    const fonteCard = document.getElementById('fonteCard');
+    const geradorCard = document.getElementById('geradorCard');
+    const lastUpdateSpan = document.getElementById('lastUpdateText');
+    const modoOperacaoEl = document.getElementById('modoOperacao');
+
+    // Helper: atualizar interface com lógica profissional
+    function renderUI() {
+        // 1. Fonte ativa + cores
+        fonteAtivaEl.innerText = currentState.fonteAtiva === "REDE" ? "REDE CONCESSIONÁRIA" : "GERADOR EM OPERAÇÃO";
+        
+        // Badge e classe visual para Fonte
+        if (currentState.fonteAtiva === "REDE") {
+            fonteStatusBadge.innerHTML = '<span class="led-green"></span> <span>Alimentação principal estável</span>';
+            fonteCard.style.borderLeft = "3px solid #2FE6A7";
+            fonteCard.classList.remove('alert-blink');
+        } else {
+            fonteStatusBadge.innerHTML = '<span class="led-yellow"></span> <span>Operando no gerador</span>';
+            fonteCard.style.borderLeft = "3px solid #FFB347";
+            fonteCard.classList.remove('alert-blink');
+        }
+
+        // 2. Status do Gerador com lógica de alerta
+        let geradorText = "";
+        let geradorIconHtml = "";
+        let geradorExtraClass = "";
+        let borderColor = "";
+        switch(currentState.statusGerador) {
+            case "STANDBY":
+                geradorText = "STANDBY";
+                geradorIconHtml = '<i class="fas fa-hourglass-half"></i> Pronto para partida';
+                borderColor = "#8E95A9";
+                break;
+            case "STARTING":
+                geradorText = "PARTIDA";
+                geradorIconHtml = '<i class="fas fa-sync-alt fa-spin"></i> Acionando motor...';
+                borderColor = "#FFB347";
+                break;
+            case "RUNNING":
+                geradorText = "EM OPERAÇÃO";
+                geradorIconHtml = '<i class="fas fa-play-circle"></i> Gerador suprindo carga';
+                borderColor = "#2FE6A7";
+                break;
+            case "ALERT":
+                geradorText = "ALERTA";
+                geradorIconHtml = '<i class="fas fa-exclamation-triangle"></i> Falha detectada - manutenção';
+                borderColor = "#FF5A5F";
+                geradorCard.style.borderLeft = `3px solid ${borderColor}`;
+                fonteCard.style.borderLeft = "3px solid #FF5A5F";
+                break;
+            default: geradorText = "STANDBY";
+        }
+        statusGeradorEl.innerText = geradorText;
+        geradorStatusTag.innerHTML = geradorIconHtml;
+        geradorCard.style.borderLeft = `3px solid ${borderColor}`;
+
+        if (currentState.statusGerador === "ALERT") {
+            geradorCard.classList.add('alert-blink');
+        } else {
+            geradorCard.classList.remove('alert-blink');
+        }
+
+        // 3. Parâmetros numéricos com valores realistas
+        voltagemEl.innerText = currentState.tensao.toFixed(1);
+        frequenciaEl.innerText = currentState.frequencia.toFixed(1);
+        correnteEl.innerText = currentState.corrente.toFixed(1);
+        temperaturaEl.innerText = currentState.tempMotor.toFixed(0);
+        pressaoOleoEl.innerText = currentState.pressaoOleo.toFixed(1);
+        let combustivelPercent = Math.min(100, Math.max(0, currentState.combustivel));
+        combustivelEl.innerText = Math.floor(combustivelPercent);
+        combustivelLabel.innerText = Math.floor(combustivelPercent) + "%";
+        fuelFill.style.width = combustivelPercent + "%";
+        
+        // Alterar cor da temperatura se acima de 95°C (alerta)
+        if (currentState.tempMotor > 95) {
+            temperaturaEl.style.color = "#FF5A5F";
+        } else if (currentState.tempMotor > 80) {
+            temperaturaEl.style.color = "#FFB347";
+        } else {
+            temperaturaEl.style.color = "#EFF3F8";
+        }
+        
+        // se pressão óleo muito baixa
+        if (currentState.pressaoOleo < 1.2 && currentState.statusGerador === "RUNNING") {
+            pressaoOleoEl.style.color = "#FF5A5F";
+        } else {
+            pressaoOleoEl.style.color = "#EFF3F8";
+        }
+        
+        // Modo de operação automático / evento simulado
+        modoOperacaoEl.innerText = "AUTOMÁTICO (SCADA)";
+    }
+
+    // SIMULAÇÃO PROFISSIONAL DE EVENTOS DINÂMICOS (FAILOVER/SIMULAÇÃO DE REDE)
+    let timeCounter = 0;
+    let simulateFault = false;
+
+    function advancedSimulation() {
+        timeCounter++;
+        // Ciclo de 30 segundos (12 ciclos se 2.5s) pra demonstrar falha e recuperação realista
+        if (timeCounter % 20 === 0 && !simulateFault && currentState.statusGerador !== "ALERT") {
+            // Simula perda momentânea de rede para testar ATS 
+            if (currentState.fonteAtiva === "REDE" && currentState.statusGerador === "STANDBY") {
+                // iniciar failover: rede cai
+                currentState.fonteAtiva = "GERADOR";
+                currentState.statusGerador = "STARTING";
+                setTimeout(() => {
+                    if (currentState.statusGerador === "STARTING") {
+                        currentState.statusGerador = "RUNNING";
+                        // ajusta tensão do gerador (ligeiramente diferente)
+                        currentState.tensao = 219.5 + (Math.random() * 1.5);
+                        currentState.frequencia = 59.8 + (Math.random() * 0.6);
+                        renderUI();
+                    }
+                }, 1500);
+                renderUI();
+            }
+        }
+        
+        // após 15 ciclos (37 segundos) simula retorno da rede e transferência de volta
+        if (timeCounter % 28 === 0 && currentState.fonteAtiva === "GERADOR" && currentState.statusGerador === "RUNNING" && !simulateFault) {
+            // retorno rede e comutação para rede
+            currentState.fonteAtiva = "REDE";
+            currentState.statusGerador = "STANDBY";
+            // tensão volta a valores nominais de rede
+            currentState.tensao = 220.2 + (Math.random() * 2);
+            currentState.frequencia = 60.0 + (Math.random() * 0.3);
+            renderUI();
+        }
+        
+        // simular um leve alarme de alta temperatura se gerador rodar por muito tempo
+        if (currentState.statusGerador === "RUNNING" && timeCounter % 8 === 0) {
+            let incremento = (Math.random() * 1.2);
+            currentState.tempMotor = Math.min(103, currentState.tempMotor + incremento);
+            if (currentState.tempMotor > 98 && currentState.statusGerador !== "ALERT") {
+                // alerta por temperatura elevada
+                currentState.statusGerador = "ALERT";
+                currentState.fonteAtiva = "REDE";
+                currentState.tensao = 218.0;
+                renderUI();
+            }
+        }
+        
+        // simular consumo de combustível quando gerador ativo
+        if (currentState.statusGerador === "RUNNING" && timeCounter % 3 === 0) {
+            currentState.combustivel = Math.max(0, currentState.combustivel - 0.35);
+            renderUI();
+        }
+        
+        // reabastecimento simulado quando desligado e abaixo de 30%
+        if (currentState.statusGerador === "STANDBY" && currentState.combustivel < 30 && !simulateFault) {
+            currentState.combustivel = Math.min(100, currentState.combustivel + 1.2);
+            renderUI();
+        }
+        
+        // Recuperação de alerta após 35 ciclos se já tiver alerta (auto reset)
+        if (currentState.statusGerador === "ALERT" && timeCounter % 20 === 0 && currentState.tempMotor > 70) {
+            currentState.tempMotor = currentState.tempMotor - 2.5;
+            if (currentState.tempMotor <= 85) {
+                currentState.statusGerador = "STANDBY";
+                currentState.fonteAtiva = "REDE";
+                currentState.tensao = 220.0;
+                currentState.frequencia = 60.0;
+                renderUI();
+            } else {
+                renderUI();
+            }
+        }
+        
+        // Variação normal de parâmetros em qualquer estado (ruído técnico)
+        if (currentState.fonteAtiva === "REDE") {
+            currentState.tensao = 219.2 + (Math.random() * 3.5);
+            currentState.frequencia = 59.95 + (Math.random() * 0.25);
+            currentState.corrente = 78 + (Math.random() * 18);
+        } else if (currentState.statusGerador === "RUNNING") {
+            currentState.tensao = 217 + (Math.random() * 5);
+            currentState.frequencia = 59.4 + (Math.random() * 0.9);
+            currentState.corrente = 110 + (Math.random() * 25);
+        } else if (currentState.statusGerador === "STANDBY") {
+            currentState.corrente = 2.0 + (Math.random() * 3);
+        }
+        
+        // Pressão óleo realista: se gerador rodando pressão 3.5~4.8, se standby baixa
+        if (currentState.statusGerador === "RUNNING") {
+            currentState.pressaoOleo = 3.2 + (Math.random() * 1.3);
+        } else if (currentState.statusGerador === "STARTING") {
+            currentState.pressaoOleo = 2.0 + (Math.random() * 1.2);
+        } else {
+            currentState.pressaoOleo = 0.4 + (Math.random() * 0.6);
+        }
+        
+        // Se pressão critica e gerador rodando -> ALERTA de segurança
+        if (currentState.pressaoOleo < 1.0 && currentState.statusGerador === "RUNNING" && currentState.statusGerador !== "ALERT") {
+            currentState.statusGerador = "ALERT";
+            renderUI();
+        }
+        
+        // Timer last update
+        const now = new Date();
+        lastUpdateSpan.innerText = `Última atualização: ${now.toLocaleTimeString('pt-BR')}`;
+        
+        renderUI();
+    }
+    
+    // Interação para demonstrar "Ciclo manual" simulado de reset (caso deseje clique duplo no titulo)
+    function addProfessionalInteraction() {
+        const headerTitle = document.querySelector('.title-section h1');
+        if(headerTitle) {
+            headerTitle.style.cursor = "pointer";
+            headerTitle.addEventListener('dblclick', () => {
+                // Reset manual do sistema (força estado saudável)
+                currentState = {
+                    fonteAtiva: "REDE",
+                    statusGerador: "STANDBY",
+                    tensao: 220.0,
+                    frequencia: 60.0,
+                    corrente: 82.0,
+                    tempMotor: 46.0,
+                    pressaoOleo: 3.8,
+                    combustivel: 92.0,
+                };
+                timeCounter = 0;
+                simulateFault = false;
+                renderUI();
+                lastUpdateSpan.innerText = `Reset manual executado - ${new Date().toLocaleTimeString('pt-BR')}`;
+                setTimeout(() => {
+                    lastUpdateSpan.innerText = `Última atualização: ${new Date().toLocaleTimeString('pt-BR')}`;
+                }, 2000);
+            });
+        }
+    }
+    
+    // Inicialização e loop realista (mapeia API simulada)
+    let intervalId;
+    function startSimulation() {
+        // garantir estado inicial coerente
+        currentState = {
+            fonteAtiva: "REDE",
+            statusGerador: "STANDBY",
+            tensao: 220.4,
+            frequencia: 60.02,
+            corrente: 73.2,
+            tempMotor: 45.0,
+            pressaoOleo: 3.8,
+            combustivel: 85.5,
+        };
+        renderUI();
+        intervalId = setInterval(() => {
+            advancedSimulation();
+        }, 2500); // 2.5 segundos similar a uma leitura Modbus realista
+    }
+    
+    startSimulation();
+    addProfessionalInteraction();
+    
+    // opcional: simular troca manual de modo (somente demonstrativo)
+    setInterval(() => {
+        // garantir que UI não fique inconsistente com variáveis de combustível >100
+        if(currentState.combustivel > 100) currentState.combustivel = 100;
+        if(currentState.combustivel < 0) currentState.combustivel = 0;
+    }, 500);
+</script>
+</body>
+</html>
